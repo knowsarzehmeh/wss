@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+    <head>
+        <title>WebSocket LiveTest Rig</title>
+        <style>
+            body {
+                background-color: #121212;
+                color: #fff;
+                font-family: sans-serif;
+                padding: 20px;
+            }
+
+            #log {
+                background-color: #000;
+                border: 1px solid #333;
+                color: #fff;
+                height: 300px;
+                overflow-y: scroll;
+                padding: 10px;
+            }
+            .status-on {
+                color: #00ff00;
+            }
+            .status-off {
+                color: #ff0000;
+            }
+            .status-unknown {
+                color: #ffff00;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>WebSocket Broadcast Console</h1>
+        <p id="status" class="status-unknown">Connecting...</p>
+
+        <form id="message-form">
+            <input
+                id="message-input"
+                type="text"
+                placeholder="Send cargo..."
+                required
+            />
+
+            <button type="submit">Deploy message</button>
+        </form>
+
+        <h3>Live Stream Logs:</h3>
+        <pre id="log"></pre>
+
+        <script>
+            const statusElement = document.getElementById("status");
+            const logElement = document.getElementById("log");
+            const input = document.getElementById("message-input");
+            const messageForm = document.getElementById("message-form");
+
+            const socket = new WebSocket("ws://localhost:8080");
+
+            const appendLog = (label, message) => {
+                const entry = `${new Date().toLocaleString()} ${label}: ${message}`;
+                logElement.textContent += entry + "\n";
+            };
+
+            socket.addEventListener("open", () => {
+                statusElement.textContent = "Connected: ws://localhost:8080";
+                statusElement.classList.remove("status-unknown");
+                statusElement.classList.add("status-on");
+                appendLog("[System]", "WebSocket connection established");
+            });
+
+            socket.addEventListener("message", (event) => {
+                appendLog("[Server]", event.data);
+            });
+
+            socket.addEventListener("error", (event) => {
+                appendLog("[System]", `WebSocket error: ${event.message}`);
+            });
+
+            socket.addEventListener("close", () => {
+                statusElement.textContent = "Disconnected";
+                statusElement.classList.remove("status-on");
+                statusElement.classList.add("status-off");
+                appendLog("[System]", "WebSocket connection closed");
+            });
+
+            messageForm.addEventListener("submit", (event) => {
+                console.log("submit");
+                event.preventDefault();
+                const message = input.value;
+                if (socket.readyState !== WebSocket.OPEN) {
+                    appendLog("[System]", "WebSocket connection is not open");
+                    return;
+                }
+                socket.send(message);
+                appendLog("[Client]", message);
+                input.value = "";
+            });
+        </script>
+    </body>
+</html>
